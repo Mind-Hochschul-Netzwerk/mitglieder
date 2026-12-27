@@ -117,8 +117,9 @@ class AuthController extends Controller {
         if ($this->isAgreementsRedirectNeeded($user)) {
             return '/user/self/agreements';
         }
-        // 3. Priorität: Profil wurde seit einem Jahr nicht aktualisiert
-        if ($user->get('db_modified')->diff(new \DateTimeImmutable('now - 1 year'))->invert === 0) {
+        // 3. Priorität: letzte Profiländerung unbekannt oder mindestens ein Jahr her
+        $modified = $user->get('db_modified');
+        if ($modified === null || $modified->diff(new \DateTimeImmutable('now - 1 year'))->invert === 0) {
             return '/user/self/edit';
         }
         return '/';
