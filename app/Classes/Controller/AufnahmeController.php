@@ -150,7 +150,7 @@ class AufnahmeController extends Controller
     private function suggestUsername(): string
     {
         // neuen Benutzernamen als Vorschlag generieren
-        $username0 = strtolower(trim($this->data['mhn_vorname']) . '.' . trim($this->data['mhn_nachname']));
+        $username0 = mb_strtolower(trim($this->data['mhn_vorname']) . '.' . trim($this->data['mhn_nachname']));
         $username0 = strtr($username0, [
             'ä' => 'ae',
             'ö' => 'oe',
@@ -161,12 +161,13 @@ class AufnahmeController extends Controller
             'ǧ' => 'g',
             "'" => '-',
         ]);
-        $username0 = preg_replace('/[^a-zA-Z0-9\-_\.]/', '.', $username0);
-        $username0 = substr($username0, 0, 255);
-        $username = $username0;
+        $username0 = preg_replace('/[^a-z0-9_.-]/u', '.', $username0);
+        // Eine angehängte Zahl kann einen ungültigen Anfang nicht korrigieren.
+        $username0 = preg_replace('/^[^a-z]+/', '', $username0) ?: 'mitglied';
+        $username = substr($username0, 0, 255);
 
         for ($n = 1; !$this->userRepository->isUsernameAvailable($username); ++$n) {
-            $username = $username0 . $n;
+            $username = substr($username0, 0, 255 - strlen((string) $n)) . $n;
         }
 
         return $username;
