@@ -173,6 +173,23 @@ class UserRepository
         $this->db->query('DELETE FROM mitglieder WHERE username = :username', ['username' => $username]);
     }
 
+    /** Speichert nur den Dateinamen des Profilbilds, ohne die LDAP-Daten zu ändern. */
+    public function saveProfilePicture(User $user, string $fileName): void
+    {
+        if ($user->isDeleted() || $user->get('id') <= 0) {
+            throw new \LogicException('Das Profilbild benötigt ein bestehendes Benutzerkonto.');
+        }
+        $values = ['id' => $user->get('id'), 'profilbild' => $fileName];
+        $result = $this->db->query('UPDATE mitglieder SET profilbild=:profilbild WHERE id=:id', $values);
+        // Bei gleichem Dateinamen meldet MySQL ebenfalls 0 geänderte Zeilen.
+        if ($result->getRowCount() === 0) {
+            $row = $this->db->query('SELECT id FROM mitglieder WHERE id=:id AND profilbild=:profilbild', $values)->getRow();
+            if (!$row) {
+                throw new RuntimeException('Das Profilbild konnte nicht gespeichert werden.');
+            }
+        }
+    }
+
     /**
      * Speichert den Benutzer in der Datenbank
      *

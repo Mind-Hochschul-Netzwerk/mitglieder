@@ -55,8 +55,8 @@ class ProfilePictureController extends Controller {
     public function update(User $user, UserRepository $userRepository, ?UploadedFile $profilbild = null, #[RequestValue] bool $bildLoeschen = false): Response
     {
         if ($bildLoeschen) {
+            $userRepository->saveProfilePicture($user, '');
             $user->deleteProfilePicture();
-            $userRepository->save($user);
             return $this->isJsonResponse ? $this->json(["src" => ""]) : $this->redirect('/user/' . $user->get('username') . '/edit');
         }
 
@@ -85,15 +85,52 @@ class ProfilePictureController extends Controller {
         }
 
         $fileName = sprintf("%s-%s.%s", $user->get('id'), $user->get('username'), $type);
+        $directory = User::PROFILE_PICUTRE_DIRECTORY;
 
-        // Datei und Thumbnail erstellen
-        ImageResizer::resize($file->getPathname(), User::PROFILE_PICUTRE_DIRECTORY . '/' . $fileName, $type, $type, self::profilbildMaxWidth, self::profilbildMaxHeight);
-        ImageResizer::resize($file->getPathname(), User::PROFILE_PICUTRE_DIRECTORY . '/thumbnail-' . $fileName, $type, $type, self::thumbnailMaxWidth, self::thumbnailMaxHeight);
+        // Bei gleichem Format werden dieselben Pfade verwendet. Beide Dateien bis zum Speichern sichern.
+        $backups = [];
+        try {
+            foreach ([
+                $directory . '/' . $fileName => [self::profilbildMaxWidth, self::profilbildMaxHeight],
+                $directory . '/thumbnail-' . $fileName => [self::thumbnailMaxWidth, self::thumbnailMaxHeight],
+            ] as $path => $size) {
+                $temp = tempnam($directory, 'upload-');
+                if (!$temp || realpath(dirname($temp)) !== realpath($directory)) {
+                    throw new \RuntimeException('Temporäre Datei konnte nicht erstellt werden.');
+                }
+                ImageResizer::resize($file->getPathname(), $temp, $type, $type, ...$size);
 
-        $user->deleteProfilePicture();
-        $user->set('profilbild', $fileName);
+                $backup = is_file($path) ? $temp . '.old' : null;
+                if ($backup && !rename($path, $backup)) {
+                    throw new \RuntimeException('Das alte Profilbild konnte nicht gesichert werden.');
+                }
+                $backups[$path] = $backup;
+                if (!rename($temp, $path)) {
+                    throw new \RuntimeException('Das Profilbild konnte nicht gespeichert werden.');
+                }
+            }
+            $userRepository->saveProfilePicture($user, $fileName);
+        } catch (\Throwable $e) {
+            foreach ($backups as $path => $backup) {
+                if ($backup) {
+                    rename($backup, $path);
+                } elseif (is_file($path)) {
+                    unlink($path);
+                }
+            }
+            if (!empty($temp) && is_file($temp)) {
+                unlink($temp);
+            }
+            throw $e;
+        }
 
-        $userRepository->save($user);
+        foreach (array_filter($backups) as $backup) {
+            unlink($backup);
+        }
+        if ($user->get('profilbild') !== $fileName) {
+            $user->deleteProfilePicture();
+            $user->set('profilbild', $fileName);
+        }
 
         return $this->isJsonResponse ? $this->json(["src" => $user->profilePictureUrl]) : $this->redirect('/user/' . $user->get('username') . '/edit');
     }

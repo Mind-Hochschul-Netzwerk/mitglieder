@@ -415,9 +415,12 @@ class User
 
     public function deleteProfilePicture(): void
     {
-        if ($this->get('profilbild') && is_file(User::PROFILE_PICUTRE_DIRECTORY . '/' . $this->get('profilbild'))) {
-            unlink(User::PROFILE_PICUTRE_DIRECTORY . '/' . $this->get('profilbild'));
-            unlink(User::PROFILE_PICUTRE_DIRECTORY . '/thumbnail-' . $this->get('profilbild'));
+        if ($this->get('profilbild')) {
+            foreach ([$this->profilePicturePath, $this->thumbnailPath] as $path) {
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
         }
         $this->set('profilbild', '');
     }

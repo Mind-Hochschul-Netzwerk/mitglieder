@@ -45,13 +45,16 @@ class ImageResizer {
 
         switch ($destinationType) {
             case 'png':
-                imagePng($new, $destinationPath);
+                $saved = imagePng($new, $destinationPath);
                 break;
             case 'jpeg':
-                imageJpeg($new, $destinationPath);
+                $saved = imageJpeg($new, $destinationPath);
                 break;
             default:
                 throw new \OutOfBoundsException('Unknown image type: ' . $destinationType, 1506377417);
+        }
+        if (!$saved || !filesize($destinationPath)) {
+            throw new \RuntimeException('Das Profilbild konnte nicht geschrieben werden.');
         }
     }
 }
