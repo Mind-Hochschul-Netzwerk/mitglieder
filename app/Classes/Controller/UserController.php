@@ -514,7 +514,7 @@ class UserController extends Controller {
      * through the dedicated step-up flow (resignForm()/resign()).
      */
     private function handleResign(User $user) {
-        if (!$this->currentUser->hasRole('mvedit')) {
+        if (!$this->currentUser->hasRole('mvedit') || $this->currentUser->hasId($user->get('id'))) {
             return;
         }
         $resignOld = $user->get('resignation') !== null;

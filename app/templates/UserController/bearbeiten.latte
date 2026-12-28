@@ -93,7 +93,9 @@
 
 {* Alerts generieren *}
 
-{if $db_modified->diff(new \DateTimeImmutable('now - 1 year'))->invert === 0}
+{if $db_modified === null}
+    {include info-box, warning, "Bitte prüfe, ob deine Daten aktuell sind, und klicke auf „Speichern“."}
+{elseif $db_modified->diff(new \DateTimeImmutable('now - 1 year'))->invert === 0}
     {include info-box, warning, "Deine Daten wurden seit mindestens einem Jahr nicht geändert. Bitte prüfe, ob alles aktuell ist und klicke auf „Speichern“."}
 {/if}
 
