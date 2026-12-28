@@ -17,7 +17,7 @@ use Symfony\Component\Ldap\Entry;
  */
 class User
 {
-    const string PROFILE_PICUTRE_DIRECTORY = '/var/www/profilbilder/';
+    const string PROFILE_PICUTRE_DIRECTORY = '/var/www/profilbilder';
 
     public array $data = [];
 
