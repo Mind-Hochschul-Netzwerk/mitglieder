@@ -92,6 +92,8 @@ class SearchController extends Controller {
                         'telefon',
                         'mensa_nr',
                         'titel',
+                        'vorname',
+                        'nachname',
                         'sprachen',
                         'hobbys',
                         'stipendien',
@@ -125,6 +127,9 @@ class SearchController extends Controller {
             $this->setTemplateVariable('fullName', $fullName);
 
             foreach (preg_split('/[\.;, ]/', $fullName) as $k=>$part) {
+                if ($part === '') {
+                    continue;
+                }
                 $this->addFilterValue("fullName$k", $part);
                 $filters[] = [['titel', 'vorname', 'nachname'], FilterOp::StartsWith, "fullName$k"];
             }
@@ -169,7 +174,9 @@ class SearchController extends Controller {
 
         // now we have $anyIds (from the "any" filter), $dbIds and $ldapIds. Let's combine them.
         $ids = null;
-        foreach ([$anyIds, $dbIds, $ldapIds] as $current) {
+        // array_intersect behält die Reihenfolge der ersten Liste bei.
+        $sets = $fullName ? [$dbIds, $anyIds, $ldapIds] : [$anyIds, $dbIds, $ldapIds];
+        foreach ($sets as $current) {
             if ($ids === null) {
                 $ids = $current;
             } elseif ($current !== null) {
@@ -301,8 +308,12 @@ class SearchController extends Controller {
     function getDbIds(array $filters, array $values): ?array
     {
         $conditions = [];
+        $nameMatches = [];
         foreach ($filters as [$fields, $op, $value]) {
             $conditions[] = $this->generateFilterSql($fields, $op, $value);
+            if (in_array('vorname', $fields, true) && in_array('nachname', $fields, true)) {
+                $nameMatches[] = "(vorname = :$value OR nachname = :$value)";
+            }
         }
         $where = implode(' AND ', array_filter($conditions));
 
@@ -310,13 +321,20 @@ class SearchController extends Controller {
             return null;
         }
 
+        // Exakte Namenstreffer pro Suchwort zählen, bevor auf 50 Ergebnisse begrenzt wird.
+        $order = 'nachname, vorname';
+        if ($nameMatches) {
+            $order = '(' . implode(' + ', $nameMatches) . ") DESC, $order";
+        }
+        $sql = "SELECT id FROM mitglieder WHERE $where ORDER BY $order";
+
         // remove unused keys from $values
         foreach ($values as $name=>$value) {
-            if (!preg_match("/:$name\W/", $where)) {
+            if (!preg_match("/:$name\W/", $sql)) {
                 unset($values[$name]);
             }
         }
-        return $this->db->query("SELECT id FROM mitglieder WHERE $where ORDER BY nachname, vorname", $values)->getColumn();
+        return $this->db->query($sql, $values)->getColumn();
     }
 
     private function addFilterValue(string $name, string $value): void

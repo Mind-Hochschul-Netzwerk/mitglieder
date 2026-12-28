@@ -283,7 +283,7 @@ main form {
             </a></li>
         </ul>
 
-        <p n:if="$resultsCount >= 50">Es werden nicht alle Ergebnisse angezeigt. Grenze deine Suchkriterien weiter ein.</p>
+        <p n:if="$resultCount > count($ergebnisse)">Es werden nicht alle Ergebnisse angezeigt. Grenze deine Suchkriterien weiter ein.</p>
     {/if}
 {/if}
 {/block}
