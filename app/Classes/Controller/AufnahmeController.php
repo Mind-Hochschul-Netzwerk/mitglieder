@@ -254,7 +254,7 @@ class AufnahmeController extends Controller
             $user->set('geburtstag', $this->data['geburtstag']);
         }
 
-        $this->userRepository->save($user);
+        $this->userRepository->save($user, createdBySelf: true);
 
         $this->saveUserAgreement($user, 'Kenntnisnahme', (int) $this->data['kenntnisnahme_datenverarbeitung_text'], new \DateTimeImmutable($this->data['kenntnisnahme_datenverarbeitung']));
         $this->saveUserAgreement($user, 'Einwilligung', (int) $this->data['einwilligung_datenverarbeitung_text'], new \DateTimeImmutable($this->data['einwilligung_datenverarbeitung']));

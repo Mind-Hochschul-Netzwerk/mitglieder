@@ -176,9 +176,10 @@ class UserRepository
     /**
      * Speichert den Benutzer in der Datenbank
      *
+     * @param bool $createdBySelf ein neues Mitglied legt sich selbst an und wird als letzte*r Bearbeiter*in vermerkt
      * @return void
      */
-    public function save(User $user): void
+    public function save(User $user, bool $createdBySelf = false): void
     {
         if ($user->isDeleted()) {
             throw new \LogicException('user deleted', 1612567531);
@@ -214,6 +215,12 @@ class UserRepository
         if ($user->data['id'] === null) {
             $id = (int) $this->db->query("INSERT INTO mitglieder SET $setQuery", $values)->getInsertId();
             $user->setData('id', $id);
+
+            // die ID steht erst nach dem Anlegen fest
+            if ($createdBySelf) {
+                $this->db->query('UPDATE mitglieder SET db_modified_user_id = id WHERE id = :id', ['id' => $id]);
+                $user->setData('db_modified_user_id', $id);
+            }
 
             $ldapData['id'] = $user->get('id');
             $user->ldapEntry = $this->ldap->addUser($user->get('username'), $ldapData);
