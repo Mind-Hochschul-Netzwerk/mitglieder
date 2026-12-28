@@ -56,11 +56,8 @@ class Ldap
 
     public function getAll(): array
     {
-        try {
-            $result = $this->ldap->query($this->peopleDn, '(objectClass=inetOrgPerson)')->execute();
-        } catch (\Exception) {
-            return [];
-        }
+        // Beim Abgleich würde ein Lesefehler sonst als leeres Verzeichnis gelten.
+        $result = $this->ldap->query($this->peopleDn, '(objectClass=inetOrgPerson)')->execute();
         $list = [];
         foreach ($result as $user) {
             $list[] = self::entryToMember($user);
