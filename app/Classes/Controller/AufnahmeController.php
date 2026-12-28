@@ -27,52 +27,19 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AufnahmeController extends Controller
 {
-    const MAP = [
-        'titel' => 'mhn_titel',
-        'vorname' => 'mhn_vorname',
-        'nachname' => 'mhn_nachname',
-        'mensa_nr' => 'mhn_mensa_nr',
-        'strasse' => 'mhn_ws_strasse',
-        'adresszusatz' => 'mhn_ws_zusatz',
-        'plz' => 'mhn_ws_plz',
-        'ort' => 'mhn_ws_ort',
-        'land' => 'mhn_ws_land',
-        'strasse2' => 'mhn_zws_strasse',
-        'adresszusatz2' => 'mhn_zws_zusatz',
-        'plz2' => 'mhn_zws_plz',
-        'ort2' => 'mhn_zws_ort',
-        'land2' => 'mhn_zws_land',
-        'telefon' => 'mhn_telefon',
-        'homepage' => 'mhn_homepage',
-        'sprachen' => 'mhn_sprachen',
-        'hobbys' => 'mhn_hobbies',
-        'interessen' => 'mhn_interessen',
-        'studienfach' => 'mhn_studienfach',
-        'ehrenamt' => 'mhn_hochschulaktivitaet',
-        'stipendien' => 'mhn_stipendien',
-        'auslandsaufenthalte' => 'mhn_ausland',
-        'praktika' => 'mhn_praktika',
-        'beruf' => 'mhn_beruf',
-        'mentoring' => 'mhn_mentoring',
-        'aufgabe_vortrag' => 'mhn_aufgabe_vortrag',
-        'aufgabe_it' => 'mhn_aufgabe_computer',
-        'aufgabe_oeffentlichkeitsarbeit' => 'mhn_aufgabe_texte_schreiben',
-        'aufgabe_lokal' => 'mhn_aufgabe_ansprechpartner',
-    ];
+    /** Version des Aufnahmeformulars, die das Aufnahmetool liefern muss */
+    const FORM_VERSION = 2;
 
-   /* Felder, die nicht gesetzt werden (Default siehe Mitglied::)
-     sichtbarkeit_*
-     fruehere_taetigkeiten
-     aufgabe_koord
-     aufgabe_ma
-     aufgabe_veranstaltungen
-     aufgabe_mentoringprogramm
-     aufgabe_seminar
-     aufgabe_finanzen
-     aufgabe_mitgliederbetreuung
-     aufgabe_seminarteam
-     aufgabe_freitext
-    */
+    /* Felder, die das Aufnahmetool unter den Namen der Datenbankspalten liefert.
+       Dazu kommen alle User::AUFGABEN, geburtstag, user_email und die Angaben zu Kenntnisnahme und Einwilligung. */
+    const FIELDS = [
+        'titel', 'vorname', 'nachname', 'mensa_nr',
+        'strasse', 'adresszusatz', 'plz', 'ort', 'land',
+        'strasse2', 'adresszusatz2', 'plz2', 'ort2', 'land2',
+        'telefon', 'homepage', 'sprachen', 'hobbys',
+        'studium_ausbildung', 'ausbildungsstaette', 'abschluss', 'ehrenamt', 'stipendien', 'auslandsaufenthalte',
+        'praktika', 'beruf', 'fruehere_taetigkeiten', 'mentoring', 'engagement_ideen',
+    ];
 
     private string $token = '';
     private array $data = [];
@@ -130,7 +97,12 @@ class AufnahmeController extends Controller
             error_log('curl_exec: ' . curl_error($curl));
         }
 
-        $this->data = json_decode($response, associative: true) ?? throw new InvalidUserDataException('Der Link ist ungültig. Wurde der Zugang schon aktiviert?');
+        $data = curl_getinfo($curl, CURLINFO_RESPONSE_CODE) === 200 ? json_decode($response, associative: true) : null;
+        $this->data = $data ?? throw new InvalidUserDataException('Der Link ist ungültig. Wurde der Zugang schon aktiviert?');
+
+        if (($this->data['formVersion'] ?? null) !== self::FORM_VERSION) {
+            throw new InvalidUserDataException('Dein Aufnahmeantrag liegt in einem Format vor, das nicht übernommen werden kann. Bitte wende dich an die Mitgliederbetreuung.');
+        }
     }
 
     private function isEmailUsed(): bool
@@ -150,7 +122,7 @@ class AufnahmeController extends Controller
     private function suggestUsername(): string
     {
         // neuen Benutzernamen als Vorschlag generieren
-        $username0 = strtolower(trim($this->data['mhn_vorname']) . '.' . trim($this->data['mhn_nachname']));
+        $username0 = strtolower(trim($this->data['vorname']) . '.' . trim($this->data['nachname']));
         $username0 = strtr($username0, [
             'ä' => 'ae',
             'ö' => 'oe',
@@ -220,7 +192,7 @@ class AufnahmeController extends Controller
     #[Route('GET /aufnahme/test'), AllowIf(productionMode: false)]
     public function testForm(CurrentUser $currentUser): Response
     {
-        return $this->render('AufnahmeController/form', ['mhn_vorname' => 'Max', 'username' => 'max.mustermann']);
+        return $this->render('AufnahmeController/form', ['vorname' => 'Max', 'username' => 'max.mustermann']);
     }
 
     private function showForm(): Response
@@ -234,17 +206,18 @@ class AufnahmeController extends Controller
             $data[$key] = (string) $_POST[$key] ?: $value;
         }
 
-        foreach (self::MAP as $key_neu => $key_alt) {
-            if (!isset($this->data[$key_alt])) {
-                throw new \RuntimeException($key_alt . ' is missing');
+        // beim ersten Aufruf die Angaben aus dem Antrag anzeigen, danach die Eingaben aus dem Formular
+        // (Vor- und Nachname sind nicht änderbar und werden deshalb nicht mitgesendet)
+        $isSubmitted = $this->request->getMethod() === 'POST';
+        foreach ([...self::FIELDS, ...array_keys(User::AUFGABEN)] as $key) {
+            if (!isset($this->data[$key])) {
+                throw new \RuntimeException($key . ' is missing');
             }
-            $data[$key_neu] = (string) $_POST[$key_neu] ?: $this->data[$key_alt];
+            if (!$isSubmitted || in_array($key, ['vorname', 'nachname'], true)) {
+                $data[$key] = $this->data[$key];
+            }
         }
-        $data['geburtstag'] = User::makeDateTime($this->data['mhn_geburtstag']);
-
-        foreach (User::AUFGABEN as $key => $label) {
-            $data[$key] = !!($_POST[$key] ?? false);
-        }
+        $data['geburtstag'] = User::makeDateTime($this->data['geburtstag']);
 
         return $this->render('AufnahmeController/form', [
             'countryNames' => UserController::COUNTRY_NAMES,
@@ -270,15 +243,15 @@ class AufnahmeController extends Controller
             userRepository: $this->userRepository,
         );
 
-        $user->set('vorname', $this->data['mhn_vorname']);
-        $user->set('nachname', $this->data['mhn_nachname']);
+        $user->set('vorname', $this->data['vorname']);
+        $user->set('nachname', $this->data['nachname']);
 
         $userController = new UserController(emailService: $this->emailService, userRepository: $this->userRepository);
         $userController->request = $this->request;
         $userController->copyFromForm($user);
 
-        if (isset($this->data['mhn_geburtstag'])) {
-            $user->set('geburtstag', $this->data['mhn_geburtstag']);
+        if (isset($this->data['geburtstag'])) {
+            $user->set('geburtstag', $this->data['geburtstag']);
         }
 
         $this->userRepository->save($user);
