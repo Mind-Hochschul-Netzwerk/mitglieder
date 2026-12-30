@@ -69,13 +69,9 @@
     <dl n:ifcontent>
         {include row, 'Beruf', name: beruf}
         {include row, 'Titel', name: titel}
-        {include row, 'Hochschultyp', name: unityp}
-        {include row, 'Studienort', name: studienort}
-        {include row, 'Studiengang, Ausbildung', name: studienfach}
-        {include row, 'Schwerpunkt', name: schwerpunkt}
-        {include row, 'Nebenfach', name: nebenfach}
+        {include row, 'Hochschule / Ausbildungsbetrieb, Ort', name: ausbildungsstaette}
+        {include row, 'Studiengänge, Ausbildung', name: studium_ausbildung}
         {include row, 'Abschluss', name: abschluss}
-        {include row, 'Zweitstudium', name: zweitstudium}
         {include row, 'Stipendien', name: stipendien}
         {include row, 'Auslandsaufenthalte', name: auslandsaufenthalte}
         {include row, 'Praktika, Fort- und Weiterbildung', name: praktika}
@@ -91,7 +87,7 @@
 
     <h3>Ich könnte bei folgenden Aufgaben helfen</h3>
     <ul n:ifcontent class="feature-list">
-        {foreach [aufgabe_ma, aufgabe_veranstaltungen, aufgabe_seminar, aufgabe_lokal, aufgabe_vortrag] as $key}
+        {foreach [aufgabe_akademie, aufgabe_veranstaltungen, aufgabe_seminar, aufgabe_lokal, aufgabe_vortrag] as $key}
             <li n:if="get_defined_vars()[$key]">{$aufgabenLabels[$key]}</li>
         {/foreach}
     </ul>
@@ -105,9 +101,9 @@
     </ul>
     <p n:else>{$vorname} hat keine Angaben zu Teams gemacht.</p>
 
-    {if $aufgabe_freitext}
+    {if $engagement_ideen}
         <h3>So möchte ich mich gerne engagieren</h3>
-        <p>{$aufgabe_freitext}</p>
+        <p>{$engagement_ideen}</p>
     {/if}
 </section>
 
@@ -119,11 +115,18 @@
         {include row, 'Geburtsdatum', name: geburtstag, value: ($geburtstag|format:'d.m.Y')}
         {include row, 'Mensa-Mitgliedsnummer', name: mensa_nr}
         {include row, 'Sprachen', name: sprachen}
-        {include row, 'Hobbys', name: hobbys}
-        {include row, 'Interessen', name: interessen}
+        {include row, 'Hobbys und Interessen', name: hobbys}
         {include row, 'Ehrenamtliches Engagement', name: ehrenamt}
     </dl>
     <p n:else>{$vorname} hat keine persönlichen Angaben gemacht.</p>
+</section>
+
+<section n:if="$geloeschte_angaben" class="panel" aria-labelledby="deleted-heading">
+    <h2 id="deleted-heading">
+        <span class="label-icon" aria-hidden="true"><i class="ti ti-archive"></i></span>Angaben aus der Datenumstellung
+    </h2>
+    <p>Diese Angaben wurden bei der Umstellung der Profilfelder aus dem Profil gelöscht, weil sie nicht freigegeben waren. Sie sind nur für {$isSelf ? 'dich' : $vorname} und die Mitgliederverwaltung sichtbar.</p>
+    <p style="white-space: pre-line">{$geloeschte_angaben}</p>
 </section>
 
 <section class="panel" aria-labelledby="membership-heading">

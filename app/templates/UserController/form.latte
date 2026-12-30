@@ -32,6 +32,24 @@
     </div>
 {/define}
 
+{if $geloeschte_angaben && !$isOnboardingForm}
+<section class="panel" aria-labelledby="geloeschte-angaben-heading">
+    <h2 id="geloeschte-angaben-heading">
+        <i class="label-icon ti ti-archive" aria-hidden="true"></i>Angaben aus der Datenumstellung
+    </h2>
+
+    <p>
+        Bei der Umstellung der Profilfelder sind Angaben, die du nicht für andere Mitglieder freigegeben hattest,
+        aus deinem Profil gelöscht worden, weil sie dort nicht mehr ausblendbar sind oder die Felder weggefallen sind.
+        Hier stehen sie noch. Sie sind nur für dich und die Mitgliederverwaltung sichtbar.
+        Wenn andere Mitglieder sie sehen sollen, übernimm sie in die passenden Felder des Profils.
+        Leere anschließend dieses Feld, um diesen Hinweis zu entfernen.
+    </p>
+
+    {include input, name: geloeschte_angaben, type: textarea, placeholder: "Bezeichnung: Wert"}
+</section>
+{/if}
+
 <section class="panel" aria-labelledby="kontaktdaten-heading">
     <h2 id="kontaktdaten-heading">
         <i class="label-icon ti ti-at" aria-hidden="true"></i>Kontakt & Ort
@@ -124,10 +142,7 @@
         </div>
     </details>
 
-    {include private-form-group, "Telefon", telefon, type: tel,
-        infoboxClass: info-sichtbarkeit,
-        infoboxType: warning, infoboxText: "Die Telefonnummer wird demnächst nicht mehr ausblendbar sein. Wenn du nicht möchtest, dass wir den Wert löschen, schalte ihn frei."
-    }
+    {include private-form-group, "Telefon", telefon, type: tel}
 
     {include private-form-group, "Homepage", homepage, type: url}
 </section>
@@ -143,38 +158,13 @@
         ist einer der Kerngedanken des Netzwerks.
     </p>
 
-    {embed info-box, warning,
-        "Die Angaben zu Ausbildung und Beruf werden demnächst nicht mehr ausblendbar sein. Wenn du nicht möchtest, dass wir Werte löschen, schalte sie frei.",
-        class: info-sichtbarkeit-beruf
-    }{block info-box-button}
-        <button type="button" class="secondary"
-            onclick="document.querySelectorAll('.info-sichtbarkeit-beruf ~ div .uncover-toggle input').forEach(e => e.checked = true);">
-            <i class="ti ti-eye protected-value-icon" aria-hidden="true"></i> Alles freigeben
-        </button>
-    {/block}{/embed}
-
     {include private-form-group, "Beruf", beruf}
 
-    {include private-form-group, "Studiengänge, Ausbildung", studienfach}
+    {include private-form-group, "Studiengänge, Ausbildung", studium_ausbildung}
 
-    {include private-form-group, "Hochschule / Ausbildungsbetrieb, Ort", unityp, placeholder: "Universität, Fachhochschule, ...",}
-
-    {include private-form-group, "Studien-/Ausbildungsort", studienort,
-        infoboxClass: info-nicht-leer, infoboxType: warning, infoboxText: "Die separate Angabe des Studien-/Ausbildungsortes wird es demnächst nicht mehr geben und an das Feld „Hochschule / Ausbildungsbetrieb, Ort“ (früher „Hochschultyp”) angehängt. Du kannst der Änderung vorgreifen, indem du die Angabe dorthin überträgst und dieses Feld leerst."
-    }
-
-    {include private-form-group, "Schwerpunkt", schwerpunkt,
-        infoboxClass: info-nicht-leer, infoboxType: warning, infoboxText: "Die Angabe des Schwerpunkts wird demnächst an das Feld „Studiengänge, Ausbildung” angehängt. Du kannst der Änderung vorgreifen, indem du die Angabe dorthin überträgst und dieses Feld leerst."
-    }
-
-    {include private-form-group, "ggf. Nebenfach", nebenfach, placeholder: 'Nebenfach',
-        infoboxClass: info-nicht-leer, infoboxType: warning, infoboxText: "Die Angabe des Nebenfachs wird demnächst an das Feld „Studiengänge, Ausbildung” angehängt. Du kannst der Änderung vorgreifen, indem du die Angabe dorthin überträgst und dieses Feld leerst."
-    }
+    {include private-form-group, "Hochschule / Ausbildungsbetrieb, Ort", ausbildungsstaette, placeholder: "Universität, Fachhochschule, ..."}
 
     {include private-form-group, "Abschluss", abschluss}
-    {include private-form-group, "ggf. Zweitstudium", zweitstudium, placeholder: 'Zweitstudium',
-        infoboxClass: info-nicht-leer, infoboxType: warning, infoboxText: "Die Angabe des Zweitstudiums wird demnächst an das Feld „Studiengänge, Ausbildung” angehängt. Du kannst der Änderung vorgreifen, indem du die Angabe dorthin überträgst und dieses Feld leerst."
-    }
     {include private-form-group, "Stipendien", stipendien}
     {include private-form-group, "Auslandsaufenthalte", auslandsaufenthalte}
     {include private-form-group, "Praktika, Fort- und Weiterbildungen", praktika}
@@ -196,7 +186,7 @@
 
     <div>
         <h3>Ich könnte bei folgenden Aufgaben helfen</h3>
-        {foreach [aufgabe_ma, aufgabe_veranstaltungen, aufgabe_seminar, aufgabe_lokal, aufgabe_vortrag] as $key}
+        {foreach [aufgabe_akademie, aufgabe_veranstaltungen, aufgabe_seminar, aufgabe_lokal, aufgabe_vortrag] as $key}
             {include box, $key, $aufgabenLabels[$key]}
         {/foreach}
     </div>
@@ -210,7 +200,7 @@
 
     <div>
         <h3>Falls du konkrete Ideen zu deinem Engagement hast, lass es uns hier gerne wissen:</h3>
-        {include input, name: aufgabe_freitext, placeholder: "Ideen für Engagement"}
+        {include input, name: engagement_ideen, placeholder: "Ideen für Engagement"}
     </div>
 </section>
 
@@ -222,19 +212,11 @@
     {default $geburtstag = \DateTimeImmutable::createFromFormat('Y-m-d', '0000-00-00')}
     {include private-form-group, "Geburtsdatum", geburtstag, type: date, disabled: !$isAdmin, required: true}
 
-    {include private-form-group, "ggf. Mensa-Mitgliedsnummer", mensa_nr, placeholder: "Mensa-Mitgliedsnummer",
-        infoboxClass: info-sichtbarkeit, infoboxType: warning, infoboxText: "Die Mensa-Mitgliedsnummer wird demnächst nicht mehr ausblendbar sein. Wenn du nicht möchtest, dass wir den Wert löschen, schalte ihn frei."
-    }
+    {include private-form-group, "ggf. Mensa-Mitgliedsnummer", mensa_nr, placeholder: "Mensa-Mitgliedsnummer"}
 
     {include private-form-group, "Sprachen", sprachen}
 
     {include private-form-group, "Hobbys und Interessen", hobbys}
 
-    {include private-form-group, "Interessen", interessen,
-        infoboxClass: info-nicht-leer, infoboxType: warning, infoboxText: "Die Interessen werden demnächst an das Feld „Hobbys und Interessen” (früher „Hobbys”) angehängt. Du kannst der Änderung vorgreifen, indem du die Angabe dorthin überträgst und dieses Feld leerst."
-    }
-
-    {include private-form-group, "Ehrenamtliches Engagement", ehrenamt, placeholder: 'Ehrenamtliches Engagement (Fachschaftsarbeit, ...)',
-        infoboxClass: info-sichtbarkeit, infoboxType: warning, infoboxText: "Das ehrenamtliche Engegament wird demnächst nicht mehr ausblendbar sein. Wenn du nicht möchtest, dass wir den Wert löschen, schalte ihn frei."
-    }
+    {include private-form-group, "Ehrenamtliches Engagement", ehrenamt, placeholder: 'Ehrenamtliches Engagement (Fachschaftsarbeit, ...)'}
 </section>

@@ -127,10 +127,11 @@ class ProfilePictureController extends Controller {
         foreach (array_filter($backups) as $backup) {
             unlink($backup);
         }
+        // bei gleichem Dateinamen ist das alte Bild schon überschrieben, Löschen würde das neue entfernen
         if ($user->get('profilbild') !== $fileName) {
             $user->deleteProfilePicture();
-            $user->set('profilbild', $fileName);
         }
+        $user->set('profilbild', $fileName);
 
         return $this->isJsonResponse ? $this->json(["src" => $user->profilePictureUrl]) : $this->redirect('/user/' . $user->get('username') . '/edit');
     }
