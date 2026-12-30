@@ -26,15 +26,16 @@ class UserController extends Controller {
         'strasse', 'adresszusatz', 'plz', 'ort',
         'strasse2', 'adresszusatz2', 'plz2', 'ort2',
         'telefon', 'homepage',
-        'sprachen', 'hobbys', 'interessen',
-        'studienort', 'studienfach', 'unityp', 'schwerpunkt', 'nebenfach', 'abschluss', 'zweitstudium',
+        'sprachen', 'hobbys',
+        'studium_ausbildung', 'ausbildungsstaette', 'abschluss',
         'ehrenamt', 'stipendien', 'auslandsaufenthalte', 'praktika',
         'beruf', 'fruehere_taetigkeiten',
-        'aufgabe_freitext',
+        'engagement_ideen',
+        'geloeschte_angaben',
     ];
 
     // Liste der vom Mitglied änderbaren Booleans. Wird ergänzt um alle
-    // sichtbarkeit_*- und aufgabe_*-Felder (außer aufgabe_freitext) aus User
+    // sichtbarkeit_*- und aufgabe_*-Felder aus User
     /* @var string[] */
     private array $bearbeiten_bool_ungeprueft = ['mentoring'];
 
@@ -300,7 +301,7 @@ class UserController extends Controller {
         $this->setTemplateVariable('aufgabenLabels', User::AUFGABEN);
         $this->bearbeiten_bool_ungeprueft = [
             ...$this->bearbeiten_bool_ungeprueft,
-            ...array_filter(User::getAllKeys(), fn($key) => str_starts_with($key, 'sichtbarkeit_') || str_starts_with($key, 'aufgabe_') && $key !== 'aufgabe_freitext')
+            ...array_filter(User::getAllKeys(), fn($key) => str_starts_with($key, 'sichtbarkeit_') || str_starts_with($key, 'aufgabe_'))
         ];
     }
 
@@ -347,6 +348,11 @@ class UserController extends Controller {
                 $templateVars['plz'] = null;
                 $templateVars['ort'] = null;
             }
+        }
+
+        // Die Daten, die bei der Profilfeld-Umstellung gelöscht wurden, sieht nur das Mitglied selbst und die Mitgliederverwaltung
+        if (!$isAdmin && $this->currentUser->get('id') !== $user->get('id')) {
+            $templateVars['geloeschte_angaben'] = '';
         }
 
         // Überprüfen, ob die Homepage das korrekte Format hat. ggf. http:// ergänzen

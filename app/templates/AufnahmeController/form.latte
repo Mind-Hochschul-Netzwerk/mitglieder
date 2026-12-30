@@ -1,35 +1,10 @@
 {var $navId = start}
 
-{block css}
-<style>
-
-.uncover-toggle:has(:is(
-    [name=sichtbarkeit_beruf],
-    [name=sichtbarkeit_telefon],
-    [name=sichtbarkeit_studienfach],
-    [name=sichtbarkeit_unityp],
-    [name=sichtbarkeit_studienort],
-    [name=sichtbarkeit_schwerpunkt],
-    [name=sichtbarkeit_nebenfach],
-    [name=sichtbarkeit_abschluss],
-    [name=sichtbarkeit_zweitstudium],
-    [name=sichtbarkeit_stipendien],
-    [name=sichtbarkeit_auslandsaufenthalte],
-    [name=sichtbarkeit_praktika],
-    [name=sichtbarkeit_mensa_nr],
-    [name=sichtbarkeit_ehrenamt]
-)) {
-    display: none;
-}
-
-</style>
-{/block}
-
 {block title}Willkommen im Mind-Hochschul-Netzwerk{/block}
 
 {block page-label}<i class="ti ti-user-plus" aria-hidden="true"></i> Aufnahme abschließen{/block}
 {block page-header}
-    <p>Hallo {$mhn_vorname},</p>
+    <p>Hallo {$vorname},</p>
     <p>wir freuen uns, dich als neues Mitglied im Mind-Hochschul-Netzwerk zu begrüßen! Bevor es losgehen kann, musst du deine Zugangsdaten festlegen und entscheiden, welche Daten du im Netzwerk freigeben möchtest.</p>
 {/block}
 
@@ -117,9 +92,9 @@
 {include "../UserController/form.latte", isOnboardingForm: true}
 
 {include info-box, showCloseButton: false, text: "
-    Für alle Mitglieder immer sichtbar: dein Name, deine Mitgliedsnummer, dein
-    Aufnahmedatum sowie deine Angaben zu Auskunft und Mitarbeit. Ein Profilbild
-    kannst du nach der Registrierung hinzufügen.
+    Alle Angaben außer E-Mail-Adresse, Anschrift und Geburtsdatum sind für alle Mitglieder
+    sichtbar. Was du nicht zeigen möchtest, kannst du hier löschen. Ein Profilbild kannst du
+    nach der Registrierung hinzufügen.
 "}
 
 <div class="form-actions">

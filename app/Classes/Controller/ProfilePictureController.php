@@ -90,7 +90,10 @@ class ProfilePictureController extends Controller {
         ImageResizer::resize($file->getPathname(), User::PROFILE_PICUTRE_DIRECTORY . '/' . $fileName, $type, $type, self::profilbildMaxWidth, self::profilbildMaxHeight);
         ImageResizer::resize($file->getPathname(), User::PROFILE_PICUTRE_DIRECTORY . '/thumbnail-' . $fileName, $type, $type, self::thumbnailMaxWidth, self::thumbnailMaxHeight);
 
-        $user->deleteProfilePicture();
+        // bei gleichem Dateinamen ist das alte Bild schon überschrieben, Löschen würde das neue entfernen
+        if ($user->get('profilbild') !== $fileName) {
+            $user->deleteProfilePicture();
+        }
         $user->set('profilbild', $fileName);
 
         $userRepository->save($user);
